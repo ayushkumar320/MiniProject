@@ -1,0 +1,25 @@
+{
+  "name": "student-teacher-connect",
+  "private": true,
+  "packageManager": "pnpm@11.5.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @stc/db generate",
+    "db:migrate": "pnpm --filter @stc/db migrate",
+    "db:seed": "pnpm --filter @stc/web seed",
+    "db:studio": "pnpm --filter @stc/db studio"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13",
+    "typescript": "~5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
