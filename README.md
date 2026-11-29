@@ -88,7 +88,11 @@ docs/           PRD, architecture, ER diagram, use cases, test plan, project pla
 3. `pnpm --filter @stc/web start` (sets `NODE_ENV=production`; `PORT` defaults to 3000) behind HTTPS. Your proxy must forward WebSocket upgrades on `/ws` (nginx: `proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";`). Session cookies are `Secure` in production.
 4. Create the first institution and administrator with a one-off script or Prisma Studio (do **not** run the demo seed in production).
 
-Serverless hosts need a long-running server for `/ws` and an object-storage driver for uploads — implement the `StorageDriver` interface in `apps/web/src/lib/storage.ts`.
+### Render (one click)
+
+`render.yaml` is a Render Blueprint: Dashboard → **New → Blueprint** → pick this repo. It runs `server.ts` as a long-running service, so `/ws` live updates work. Enter `DATABASE_URL` (Neon) and `BLOB_READ_WRITE_TOKEN` when asked; `SESSION_SECRET` is generated. Render's free disk is wiped on restart, so uploads go to a **private Vercel Blob store** whenever `BLOB_READ_WRITE_TOKEN` is set (create one at vercel.com → Storage → Blob, access: Private). The free plan sleeps after 15 idle minutes; the first request then takes ~1 minute.
+
+Serverless hosts (e.g. Vercel) can't run `/ws`; the app still works there without live push.
 
 ## Documentation
 

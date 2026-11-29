@@ -5,6 +5,7 @@
     "DATABASE_URL",
     "SESSION_SECRET",
     "UPLOAD_DIR",
+    "BLOB_READ_WRITE_TOKEN",
     "NODE_ENV"
   ],
   "tasks": {
