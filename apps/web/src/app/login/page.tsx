@@ -19,14 +19,18 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           Student–Teacher Connect
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-        <p className="mt-1 mb-6 text-sm text-muted-foreground">Use the account your institution created for you.</p>
+        <p className="mt-1 mb-6 text-sm text-muted-foreground">Welcome back. Sign in with your email and password.</p>
         {ended && (
           <p role="alert" className="mb-4 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
             Your session has ended. Please sign in again.
           </p>
         )}
         <LoginForm next={next} />
-        <p className="mt-6 text-xs text-muted-foreground">
+        <p className="mt-6 text-sm text-muted-foreground">
+          New here?{" "}
+          <Link href="/signup" className="font-medium text-foreground underline underline-offset-4">Create an account</Link>
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground">
           Forgot your password? Ask your administrator to reset it.
         </p>
       </div>

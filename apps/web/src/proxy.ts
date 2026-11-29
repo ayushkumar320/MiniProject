@@ -9,7 +9,7 @@ export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/signup") {
     return session ? NextResponse.redirect(new URL(roleHome[session.role], req.url)) : NextResponse.next();
   }
 
@@ -26,4 +26,4 @@ export async function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/login", "/admin/:path*", "/teacher/:path*", "/student/:path*"] };
+export const config = { matcher: ["/login", "/signup", "/admin/:path*", "/teacher/:path*", "/student/:path*"] };

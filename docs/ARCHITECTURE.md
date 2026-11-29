@@ -24,6 +24,7 @@ apps/
   web/                      Next.js app (UI, routes, server actions, services)
     src/app/
       login                 sign-in
+      signup                self sign-up (student / teacher)
       auth/signout          clears an invalid session
       admin/…               admin area      (role = ADMIN)
       teacher/…             teacher area    (role = TEACHER)
@@ -70,6 +71,7 @@ Route groups use real path prefixes (`/admin`, `/teacher`, `/student`) rather th
 |---|---|
 | `/` | Landing |
 | `/login` | Sign in; redirects to role home |
+| `/signup` | Create a student or teacher account, then sign in |
 
 ### Admin (`/admin`)
 | Route | Purpose |

@@ -34,6 +34,14 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Enter your password"),
 });
 
+// Self sign-up: students and teachers only. Administrators are created by seed/admin.
+export const signupSchema = z.object({
+  name: personName,
+  email: email,
+  password: password,
+  role: z.enum(["STUDENT", "TEACHER"], "Choose a role"),
+});
+
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, "Enter your current password"),

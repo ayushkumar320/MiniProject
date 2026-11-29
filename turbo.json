@@ -3,6 +3,7 @@
   "ui": "tui",
   "globalEnv": [
     "DATABASE_URL",
+    "DIRECT_URL",
     "SESSION_SECRET",
     "UPLOAD_DIR",
     "NODE_ENV"

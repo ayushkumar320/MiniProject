@@ -2,26 +2,35 @@
 
 Centralized academic management and student progress monitoring for administrators, teachers and students — attendance, assessments, assignments, messaging, explainable early-warning flags and reports, in one mobile-first web app.
 
-**Stack:** Turborepo · pnpm · Next.js 16 (App Router, Server Actions) · WebSockets (`ws`) · React 19 · TypeScript · Tailwind CSS v4 · shadcn/ui (Base UI) · Recharts · React Hook Form · Zod · PostgreSQL 17 · Prisma 7 · Vitest
+**Stack:** Turborepo · pnpm · Next.js 16 (App Router, Server Actions) · WebSockets (`ws`) · React 19 · TypeScript · Tailwind CSS v4 · shadcn/ui (Base UI) · Recharts · React Hook Form · Zod · PostgreSQL ([Neon](https://neon.tech)) · Prisma 7 · Vitest
 
 ## Quick start (local demo)
 
-Requirements: Node.js 22+, pnpm 11, Docker.
+Requirements: Node.js 22+, pnpm 11, a free [Neon](https://console.neon.tech) Postgres database.
 
 ```bash
 pnpm install
 cp .env.example .env
 ```
 
-Set `SESSION_SECRET` in `.env` (run `openssl rand -base64 32`), then:
+In `.env` set:
+
+- `DATABASE_URL` — Neon **pooled** connection string (Neon console → Connect, host contains `-pooler`, keep `?sslmode=require`)
+- `DIRECT_URL` — Neon **direct** connection string (same, with connection pooling turned off), used by migrations
+- `SESSION_SECRET` — run `openssl rand -base64 32`
+
+Then:
 
 ```bash
 ln -sf ../../.env packages/db/.env && ln -sf ../../.env apps/web/.env
-pnpm db:up          # PostgreSQL in Docker
-pnpm db:migrate     # apply migrations
-pnpm db:seed        # demo institution (wipes existing data)
+pnpm db:migrate     # apply migrations to Neon
+pnpm db:seed        # optional: demo institution (wipes existing data)
 pnpm dev            # http://localhost:3000
 ```
+
+### Sign up / sign in
+
+Open `/signup` to create a **student** or **teacher** account (name, email, password); you are signed in straight away. `/login` signs in with email + password. The session is a signed JWT (HS256, `jose`) in an httpOnly `stc_session` cookie, valid for 8 hours; passwords are hashed with bcrypt. Administrator accounts can't self-register: use the seed or promote a user in Prisma Studio. New sign-ups get a placeholder Student/Teacher ID and no class; an administrator assigns those.
 
 ### Demo accounts
 
@@ -42,7 +51,6 @@ Other teachers: `arjun.mehta@`, `sneha.kulkarni@`, `rohan.desai@`, `farah.khan@s
 | `pnpm dev` | Run the web app + WebSocket server (generates the Prisma client first) |
 | `pnpm build` / `pnpm --filter @stc/web start` | Production build / serve |
 | `pnpm typecheck` · `pnpm lint` · `pnpm test` | Checks across all packages |
-| `pnpm db:up` / `db:down` | Start / stop PostgreSQL |
 | `pnpm db:migrate` | Create/apply migrations (dev) |
 | `pnpm db:seed` | Reset to demo data (refuses when `NODE_ENV=production`) |
 | `pnpm db:studio` | Prisma Studio |
@@ -76,7 +84,7 @@ docs/           PRD, architecture, ER diagram, use cases, test plan, project pla
 
 ## Deployment
 
-1. Provision PostgreSQL and set `DATABASE_URL`, a strong `SESSION_SECRET` (32+ chars) and `UPLOAD_DIR` (a persistent volume path).
+1. Create a Neon database and set `DATABASE_URL` (pooled), `DIRECT_URL` (direct), a strong `SESSION_SECRET` (32+ chars) and `UPLOAD_DIR` (a persistent volume path).
 2. `pnpm install --frozen-lockfile && pnpm --filter @stc/db run deploy && pnpm build`
 3. `pnpm --filter @stc/web start` (sets `NODE_ENV=production`; `PORT` defaults to 3000) behind HTTPS. Your proxy must forward WebSocket upgrades on `/ws` (nginx: `proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";`). Session cookies are `Secure` in production.
 4. Create the first institution and administrator with a one-off script or Prisma Studio (do **not** run the demo seed in production).

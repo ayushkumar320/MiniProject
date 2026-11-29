@@ -27,7 +27,7 @@ A single web platform where administrators set up the institution, teachers run 
 ## 5. Functional requirements
 
 ### FR-1 Authentication & accounts
-- FR-1.1 Email + password login; passwords hashed with bcrypt (cost 12).
+- FR-1.1 Email + password sign-up (student / teacher) and login; JWT session cookie; passwords hashed with bcrypt (cost 12).
 - FR-1.2 Role-based redirect after login; protected routes per role.
 - FR-1.3 Accounts are created by administrators only (no self sign-up). A temporary password is shown once when none is entered.
 - FR-1.4 Users can change their password; admins can reset a password and deactivate/reactivate accounts. Deactivation ends existing sessions immediately.
@@ -89,7 +89,7 @@ A single web platform where administrators set up the institution, teachers run 
 | NFR-4 Usability | Mobile-first; 44px touch targets on touch screens; safe-area aware; tables collapse to cards; WCAG 2.2 AA contrast; keyboard accessible; labelled forms; screen-reader tables behind charts. |
 | NFR-5 Performance | Dashboards computed with a small number of batched queries; indexes on all foreign keys used for filtering. |
 | NFR-6 Maintainability | Modular monolith; business rules in `@stc/core` (unit-tested), data access in services; typed end to end. |
-| NFR-7 Portability | Storage behind an interface (local disk → S3); PostgreSQL via Docker for local development. |
+| NFR-7 Portability | Storage behind an interface (local disk → S3); hosted PostgreSQL on Neon (no local database or Docker needed). |
 
 ## 7. Out of scope (v1)
 
