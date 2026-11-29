@@ -16,7 +16,7 @@ export default async function AdminAnnouncements() {
   return (
     <>
       <PageHeader title="Announcements" description="Institution-wide notices go to every teacher and student." />
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <Section title="New institution-wide notice"><AnnouncementForm /></Section>
         <AnnouncementList items={items} canDeleteFor="all" />
       </div>

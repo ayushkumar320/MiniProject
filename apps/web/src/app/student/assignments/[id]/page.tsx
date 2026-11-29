@@ -23,7 +23,7 @@ export default async function AssignmentDetail({ params }: PageProps<"/student/a
   return (
     <>
       <PageHeader title={a.title} description={`${a.subject.code} ${a.subject.name} · ${a.createdBy.user.name}`} back={{ href: "/student/assignments", label: "Assignments" }} />
-      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Section title="Instructions">
           <p className="text-sm whitespace-pre-line">{a.description}</p>
           {a.attachment && (

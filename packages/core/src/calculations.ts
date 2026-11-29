@@ -40,3 +40,8 @@ export function isDeclining(chronological: readonly number[], n: number): boolea
   const tail = chronological.slice(-(n + 1));
   return tail.every((v, i) => i === 0 || v < tail[i - 1]!);
 }
+
+/** Score an MCQ attempt: one point per correct answer. Missing/skipped answers score 0. */
+export function gradeQuiz(questions: { answer: number }[], answers: number[]): number {
+  return questions.reduce((n, q, i) => n + (answers[i] === q.answer ? 1 : 0), 0);
+}

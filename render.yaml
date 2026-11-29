@@ -19,3 +19,7 @@ services:
         generateValue: true
       - key: BLOB_READ_WRITE_TOKEN # Vercel Blob (private store) token for uploads
         sync: false
+      - key: GEMINI_API_KEY # optional: AI quiz generation from slides
+        sync: false
+      - key: GROQ_API_KEY # optional: fallback provider for AI quizzes
+        sync: false

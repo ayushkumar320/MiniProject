@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpenCheck, Plus } from "lucide-react";
+import { BookOpenCheck, ListChecks, Plus } from "lucide-react";
 import { prisma } from "@stc/db";
 import { DataTable } from "@/components/shared/data-table";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -24,7 +24,10 @@ export default async function Assessments({ searchParams }: PageProps<"/teacher/
   return (
     <>
       <PageHeader title="Assessments" description="Create assessments, enter marks and publish results."
-        actions={<Link href="/teacher/assessments/new" className={buttonVariants({ size: "lg" })}><Plus /> New assessment</Link>} />
+        actions={<>
+          <Link href="/teacher/assessments/quiz/new" className={buttonVariants({ size: "lg", variant: "outline" })}><ListChecks /> New quiz</Link>
+          <Link href="/teacher/assessments/new" className={buttonVariants({ size: "lg" })}><Plus /> New assessment</Link>
+        </>} />
       <FilterBar fields={[{ type: "select", name: "ta", label: "Class & subject", value: ta?.id, allLabel: "All my classes",
         options: tas.map((t) => ({ value: t.id, label: `${t.class.name} ${t.class.section} · ${t.subject.code}` })) }]} />
       <DataTable
@@ -39,7 +42,7 @@ export default async function Assessments({ searchParams }: PageProps<"/teacher/
           return {
             id: a.id, href: `/teacher/assessments/${a.id}`,
             cells: {
-              title: a.title, class: `${a.class.name} ${a.class.section} · ${a.subject.code}`, type: titleCase(a.type), date: fmtDay(a.date),
+              title: a.title, class: `${a.class.name} ${a.class.section} · ${a.subject.code}`, type: a.questions ? (a.status === "DRAFT" ? "Quiz · live" : "Quiz · online") : titleCase(a.type), date: fmtDay(a.date),
               max: Number(a.maxMarks), avg: pct(s.average), hl: s.count ? `${s.highest}% / ${s.lowest}%` : "—", status: <StatusBadge status={a.status} />,
             },
           };

@@ -25,7 +25,7 @@ export default async function EditTeacher({ params }: PageProps<"/admin/teachers
         back={{ href: "/admin/teachers", label: "Teachers" }}
         actions={<UserAdminActions userId={user.id} isActive={user.isActive} name={user.name} />}
       />
-      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Section title="Details">
           <TeacherForm
             userId={user.id}

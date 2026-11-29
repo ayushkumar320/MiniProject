@@ -293,6 +293,99 @@ async function main() {
     ],
   });
 
+  // More teacher ↔ student threads so every demo login has conversations (some unread).
+  const byName = (n: string) => students.find((s) => s.name === n)!;
+  const kunal = byName("Kunal Verma");
+  const sana = byName("Sana Qureshi");
+  const seStudent = inClass(seIt.id)[0]!;
+  const teAStudent = inClass(teA.id)[4]!;
+  type Line = [from: "t" | "s", body: string, day: number, hour: number, read?: boolean];
+  const threads: [teacher: (typeof teachers)[number], student: S, lines: Line[]][] = [
+    [T(1), rahul, [
+      ["t", "Rahul, your DBMS Problem Set 2 is still pending. The portal is open till Friday — please submit what you have.", -2, 15, true],
+      ["s", "Yes sir, I'm stuck on the normalisation question. Can I come to the lab tomorrow?", -2, 20, true],
+      ["t", "Sure, 11 am in Lab 3. Bring your ER diagram and we'll go through 2NF and 3NF together.", -1, 9, false],
+    ]],
+    [T(3), rahul, [
+      ["t", "Hi Rahul, Theory of Computation attendance is at 64%. You need to attend the remaining lectures to sit for the exam.", -1, 12, false],
+    ]],
+    [priya, kunal, [
+      ["t", "Kunal, your last three SEPM scores have dropped quite a bit. You were among the top scorers in Quiz 1. Is something going on?", -3, 16, true],
+      ["s", "Ma'am, I've been preparing for a hackathon and fell behind on the units. I'll catch up this week.", -3, 21, true],
+      ["t", "Good luck with the hackathon! I've shared the Unit 3 notes. Take today's quiz — it's a quick check on where you stand.", -1, 17, true],
+      ["s", "Thank you ma'am, will do it tonight.", -1, 18],
+    ]],
+    [T(2), kunal, [
+      ["t", "Kunal, great answer on the subnetting question in class today. Consider joining the networking club.", -4, 14, true],
+    ]],
+    [priya, sana, [
+      ["t", "Hi Sana, I saw your Unit Test 1 marks. Extra doubt-clearing is on Friday 3 pm in Lab 2 — I'd really like you to come.", -2, 11, true],
+      ["s", "Thank you ma'am, I'll be there. Could you also suggest a good reference book for SDLC models?", -2, 13],
+    ]],
+    [T(4), seStudent, [
+      ["t", `Hi ${seStudent.name.split(" ")[0]}, nice work on the linked-list practical. Try the bonus problem on doubly linked lists for extra practice.`, -2, 10, true],
+      ["s", "Thanks ma'am! I'll attempt it this weekend.", -2, 19, true],
+    ]],
+    [priya, teAStudent, [
+      ["t", `${teAStudent.name.split(" ")[0]}, your case study write-up was one of the best in the class. Mind if I share it as an example?`, -5, 12, true],
+      ["s", "Of course ma'am, happy to help!", -5, 14, true],
+    ]],
+  ];
+  for (const [t, st, lines] of threads) {
+    const c = await prisma.conversation.create({ data: { teacherId: t.id, studentId: st.userId } });
+    await prisma.message.createMany({
+      data: lines.map(([from, body, day, hour, read]) => ({
+        conversationId: c.id, senderId: from === "t" ? t.id : st.userId, body, createdAt: at(day, hour), readAt: read ? at(day, hour + 1) : null,
+      })),
+    });
+  }
+
+  console.log("Post-class quizzes…");
+  const sepmQuiz = [
+    { prompt: "Which SDLC model is best suited when requirements are expected to change frequently?", options: ["Waterfall", "Agile (Scrum)", "V-Model", "Big Bang"], answer: 1 },
+    { prompt: "In Scrum, who is responsible for maximising the value of the product and managing the backlog?", options: ["Scrum Master", "Development Team", "Product Owner", "Project Sponsor"], answer: 2 },
+    { prompt: "What does the 'critical path' in a project schedule represent?", options: ["The cheapest sequence of tasks", "The longest chain of dependent tasks, which sets the minimum duration", "Tasks assigned to senior engineers", "Tasks with the highest risk"], answer: 1 },
+    { prompt: "Function points are mainly used to estimate…", options: ["Software size from user-visible functionality", "Lines of code per developer", "Number of test cases", "Server hardware cost"], answer: 0 },
+    { prompt: "Which COCOMO mode applies to small teams with good experience working on familiar problems?", options: ["Embedded", "Semi-detached", "Organic", "Integrated"], answer: 2 },
+  ];
+  const lastClass = (ta: { days: readonly number[] }) => {
+    for (let off = -1; off >= -7; off--) if (ta.days.includes(utcDay(off).getUTCDay())) return off;
+    return -1;
+  };
+  for (const ta of tas.filter((t) => t.code === "CS501")) {
+    const roster = inClass(ta.classId);
+    // Closed quiz from the previous week, results published.
+    const prev = lastClass(ta) - 7;
+    await prisma.assessment.create({
+      data: {
+        classId: ta.classId, subjectId: ta.subjectId, createdById: ta.teacherId, title: `Class quiz · Requirements engineering`, type: "QUIZ",
+        date: utcDay(prev), maxMarks: 3, status: "PUBLISHED", publishedAt: at(prev + 1, 18),
+        questions: sepmQuiz.slice(0, 3),
+        marks: {
+          create: roster.map((s) => {
+            if (rand() > s.attend) return { studentId: s.id, isAbsent: true };
+            const answers = sepmQuiz.slice(0, 3).map((q) => (rand() < s.ability + 0.1 ? q.answer : (q.answer + 1) % 4));
+            return { studentId: s.id, answers, obtained: answers.filter((a, i) => a === sepmQuiz[i]!.answer).length };
+          }),
+        },
+      },
+    });
+    // Live quiz on the most recent lecture: about two-thirds have answered; Rahul hasn't (demo: take it as Rahul).
+    const off = lastClass(ta);
+    await prisma.assessment.create({
+      data: {
+        classId: ta.classId, subjectId: ta.subjectId, createdById: ta.teacherId, title: "Class quiz · SDLC & estimation", type: "QUIZ",
+        date: utcDay(off), maxMarks: sepmQuiz.length, questions: sepmQuiz,
+        marks: {
+          create: roster.filter((s) => s.name !== "Rahul Sharma" && rand() < 0.7).map((s) => {
+            const answers = sepmQuiz.map((q) => (rand() < s.ability + s.drift * 3 + 0.1 ? q.answer : (q.answer + 1 + Math.floor(rand() * 3)) % 4));
+            return { studentId: s.id, answers, obtained: answers.filter((a, i) => a === sepmQuiz[i]!.answer).length };
+          }),
+        },
+      },
+    });
+  }
+
   console.log("Evaluating warning rules…");
   const r = await evaluateProgress(inst.id);
   const rahulFlag = await prisma.progressFlag.findFirst({ where: { studentId: rahul.id, rule: { kind: "LOW_ATTENDANCE" } } });
@@ -313,6 +406,7 @@ async function main() {
     data: [
       { userId: rahul.userId, title: "Results published", body: "Quiz 2 results are now available.", link: "/student/results", createdAt: at(-4, 16) },
       { userId: rahul.userId, title: `Message from ${priya.name}`, body: "Let's meet on Thursday after class…", link: `/student/messages/${convo.id}`, createdAt: at(-2, 9) },
+      { userId: rahul.userId, title: "New quiz", body: "CS501: Class quiz · SDLC & estimation (5 questions)", link: "/student/quizzes", createdAt: at(-1, 17) },
       { userId: priya.id, title: "Students need attention", body: `${r.created} new progress flags in your classes.`, link: "/teacher/progress" },
     ],
   });

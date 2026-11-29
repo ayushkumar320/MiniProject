@@ -1,6 +1,6 @@
 import {
   BarChart3, BellRing, BookOpen, BookOpenCheck, CalendarCheck, ClipboardList, GraduationCap,
-  HeartHandshake, LayoutDashboard, Library, Megaphone, MessagesSquare, School, Settings, UserRound, Users,
+  HeartHandshake, LayoutDashboard, Library, ListChecks, Megaphone, MessagesSquare, School, Settings, UserRound, Users,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/auth/session-token";
@@ -39,6 +39,7 @@ export const navByRole: Record<Role, NavItem[]> = {
     { href: "/student/attendance", label: "Attendance", icon: CalendarCheck },
     { href: "/student/assignments", label: "Assignments", icon: ClipboardList },
     { href: "/student/results", label: "Results", icon: BookOpen },
+    { href: "/student/quizzes", label: "Quizzes", icon: ListChecks },
     { href: "/student/announcements", label: "Announcements", icon: Megaphone },
     { href: "/student/messages", label: "Messages", icon: MessagesSquare },
     { href: "/student/progress", label: "My Progress", icon: HeartHandshake },

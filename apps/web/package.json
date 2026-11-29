@@ -8,6 +8,7 @@
     "start": "NODE_ENV=production tsx server.ts",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
+    "smoke": "tsx scripts/smoke.ts",
     "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
