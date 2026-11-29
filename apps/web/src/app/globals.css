@@ -191,7 +191,7 @@
   white-space: nowrap;
 }
 .data-table tbody tr:last-child :is(th, td) { border-block-end: 0; }
-.data-table tbody th { font-weight: 500; }
+.data-table tbody th { font-weight: 500; min-inline-size: 10rem; }
 .data-table tbody tr:hover { background: color-mix(in oklch, var(--accent) 40%, transparent); }
 .data-table .text-right { text-align: end; }
 

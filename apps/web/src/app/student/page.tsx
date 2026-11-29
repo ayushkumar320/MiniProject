@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { BookOpenCheck, CalendarCheck, ClipboardList, Info } from "lucide-react";
-import { prisma } from "@stc/db";
+import { BookOpenCheck, CalendarCheck, ClipboardList, Info, ListChecks } from "lucide-react";
+import { Prisma, prisma } from "@stc/db";
 import { markPercentage } from "@stc/core";
 import { AnnouncementList } from "@/components/communication/announcement-list";
 import { PageHeader } from "@/components/shared/page-header";
@@ -14,7 +14,7 @@ import { studentAnnouncements, studentAssignments } from "@/services/student.ser
 
 export default async function StudentDashboard() {
   const me = await requireStudent();
-  const [ind, inst, assignments, results, notices] = await Promise.all([
+  const [ind, inst, assignments, results, notices, openQuizzes] = await Promise.all([
     computeIndicators([me.studentId]).then((m) => m.get(me.studentId)!),
     prisma.institution.findUniqueOrThrow({ where: { id: me.institutionId } }),
     studentAssignments(me.studentId, me.classId),
@@ -24,6 +24,12 @@ export default async function StudentDashboard() {
       orderBy: { assessment: { publishedAt: "desc" } }, take: 4,
     }),
     studentAnnouncements(me.classId, me.institutionId, 3),
+    me.classId
+      ? prisma.assessment.findMany({
+          where: { classId: me.classId, status: "DRAFT", questions: { not: Prisma.DbNull }, marks: { none: { studentId: me.studentId } } },
+          include: { subject: true }, orderBy: { createdAt: "desc" },
+        })
+      : [],
   ]);
   const lowAttendance = ind.attendancePct !== null && ind.attendancePct < inst.lowAttendanceThreshold;
   const due = assignments.filter((a) => a.dueAt > new Date() && !a.submissions.length).sort((a, b) => +a.dueAt - +b.dueAt);
@@ -41,6 +47,16 @@ export default async function StudentDashboard() {
             </p>
           </div>
         )}
+        {openQuizzes.map((q) => (
+          <Link key={q.id} href={`/student/quizzes/${q.id}`} className="flex items-center gap-3 rounded-2xl border border-primary/30 bg-accent/50 p-4 hover:border-primary">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"><ListChecks className="size-5" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1 text-sm">
+              <span className="block font-medium">Quiz open: {q.title}</span>
+              <span className="text-muted-foreground">{q.subject.code} · {Number(q.maxMarks)} question{Number(q.maxMarks) === 1 ? "" : "s"} · takes about {Math.max(1, Math.ceil(Number(q.maxMarks) / 2))} min</span>
+            </span>
+            <span className="text-sm font-medium text-primary">Start →</span>
+          </Link>
+        ))}
         <StatGrid>
           <StatCard label="Attendance" value={pct(ind.attendancePct)} icon={CalendarCheck} tone={lowAttendance ? "warning" : "default"} hint={`Required ${inst.lowAttendanceThreshold}%`} />
           <StatCard label="Average marks" value={pct(ind.averageMarkPct)} icon={BookOpenCheck} hint="Published results" />

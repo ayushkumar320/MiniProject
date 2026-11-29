@@ -14,9 +14,9 @@ export default async function StudentMessages() {
   return (
     <>
       <PageHeader title="Messages" description="Message the teachers of your class." />
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <ConversationList userId={me.id} basePath="/student/messages" />
-        <Section title="New message"><NewConversationForm label="Teacher" people={teachers} /></Section>
+        <Section className="lg:sticky lg:top-24" title="New message" description="Starts a new thread, or continues an existing one."><NewConversationForm label="Teacher" people={teachers} /></Section>
       </div>
     </>
   );

@@ -137,6 +137,27 @@ export const marksSchema = z.object({
 });
 export type MarksInput = z.input<typeof marksSchema>;
 
+export const quizQuestionSchema = z.object({
+  prompt: trimmed(300),
+  options: z.array(trimmed(150)).min(2, "Add at least 2 options").max(6),
+  answer: z.number().int().min(0),
+}).refine((q) => q.answer < q.options.length, { path: ["answer"], message: "Pick the correct option" });
+export type QuizQuestion = z.output<typeof quizQuestionSchema>;
+
+// Quick MCQ quiz a teacher sets right after a class. One mark per question.
+export const quizSchema = z.object({
+  teachingAssignmentId: id,
+  title: trimmed(120),
+  date: isoDate,
+  questions: z.array(quizQuestionSchema).min(1, "Add at least one question").max(30),
+});
+export type QuizInput = z.input<typeof quizSchema>;
+
+export const quizAttemptSchema = z.object({
+  assessmentId: id,
+  answers: z.array(z.number().int().min(-1)), // -1 = skipped
+});
+
 export const assignmentSchema = z.object({
   teachingAssignmentId: id,
   title: trimmed(120),

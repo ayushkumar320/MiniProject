@@ -237,6 +237,9 @@ model Assessment {
   maxMarks    Decimal          @db.Decimal(6, 2)
   status      AssessmentStatus @default(DRAFT)
   publishedAt DateTime?
+  // Online quiz: [{ prompt, options: string[], answer: index }]. Null for marks-only assessments.
+  // A quiz is open to students while DRAFT; publishing closes it.
+  questions   Json?
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 
@@ -257,6 +260,7 @@ model Mark {
   obtained     Decimal? @db.Decimal(6, 2)
   isAbsent     Boolean  @default(false)
   feedback     String?
+  answers      Json? // chosen option index per quiz question
   updatedAt    DateTime @updatedAt
 
   assessment Assessment     @relation(fields: [assessmentId], references: [id], onDelete: Cascade)

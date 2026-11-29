@@ -38,10 +38,16 @@ Every seeded account uses the password in `SEED_PASSWORD` (default `Demo@12345`)
 | Role | Email | What to look at |
 |---|---|---|
 | Administrator | `admin@stconnect.test` | Overview, Reports, Settings, Progress |
-| Teacher | `priya.nair@stconnect.test` | Take attendance, Mid-Semester draft (enter & publish marks), Student progress |
-| Student | `rahul.sharma@student.stconnect.test` | Low-attendance banner, results, submit “Mini project proposal” |
+| Teacher | `priya.nair@stconnect.test` | Take attendance → **Create quiz** on that class, live quiz “SDLC & estimation” (per-question % correct, Close & publish), Mid-Semester draft, messages with students |
+| Student | `rahul.sharma@student.stconnect.test` | “Quiz open” banner → take the quiz (auto-graded), low-attendance banner, unread messages from teachers, results |
 
 Other teachers: `arjun.mehta@`, `sneha.kulkarni@`, `rohan.desai@`, `farah.khan@stconnect.test`. Students follow `first.last@student.stconnect.test` (e.g. `kunal.verma@…` shows declining performance, `sana.qureshi@…` low marks).
+
+## Post-class quizzes
+
+After taking attendance, a teacher can send a quick multiple-choice quiz on that lecture. Students answer on the **Quizzes** page (one attempt, graded instantly, correct answers shown after submitting). A quiz is an ordinary `QUIZ` assessment with questions attached, so its marks flow into results, averages, reports and warning rules. **Close quiz & publish** marks non-attempts absent and releases results.
+
+**AI from slides (optional):** set `GEMINI_API_KEY` and/or `GROQ_API_KEY` in `.env` (Gemini is tried first, Groq is the fallback). The quiz builder then shows *Generate from your lecture slides*: upload a `.pptx` (slide text and speaker notes are read on the server) and the model drafts MCQs into the editor. The teacher reviews and edits every question before publishing; model output is validated and never published directly.
 
 ## Scripts
 
@@ -53,6 +59,7 @@ Other teachers: `arjun.mehta@`, `sneha.kulkarni@`, `rohan.desai@`, `farah.khan@s
 | `pnpm db:migrate` | Create/apply migrations (dev) |
 | `pnpm db:seed` | Reset to demo data (refuses when `NODE_ENV=production`) |
 | `pnpm db:studio` | Prisma Studio |
+| `pnpm --filter @stc/web smoke [url]` | Sign in as each demo role and load every page (needs seeded data and a running server) |
 
 ## Real-time updates
 

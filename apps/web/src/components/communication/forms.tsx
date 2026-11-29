@@ -44,14 +44,14 @@ export function ReplyForm({ conversationId }: { conversationId: string }) {
     <form ref={ref} onSubmit={onSubmit} noValidate className="flex items-end gap-2">
       <label htmlFor="reply" className="sr-only">Message</label>
       <textarea
-        id="reply" rows={2} placeholder="Write a message…" enterKeyHint="send"
-        className="min-h-11 flex-1 resize-none rounded-2xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        id="reply" rows={1} placeholder="Write a message…  (Enter to send, Shift+Enter for a new line)" enterKeyHint="send"
+        className="field-sizing-content max-h-40 min-h-11 flex-1 resize-none rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ref.current?.requestSubmit();
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ref.current?.requestSubmit(); }
         }}
         {...form.register("body")}
       />
-      <Button type="submit" size="icon" className="size-11 rounded-full" disabled={form.formState.isSubmitting} aria-label="Send">
+      <Button type="submit" size="icon" className="size-11 rounded-xl" disabled={form.formState.isSubmitting} aria-label="Send">
         <SendHorizontal />
       </Button>
     </form>

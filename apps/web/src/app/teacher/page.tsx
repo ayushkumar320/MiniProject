@@ -45,7 +45,7 @@ export default async function TeacherDashboard() {
                 <Link href={`/teacher/attendance/take?ta=${t.id}`} className="flex items-center gap-3 rounded-xl border p-3 hover:border-primary/40 hover:bg-accent/30">
                   <span className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground"><CalendarCheck className="size-5" aria-hidden="true" /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{t.class.name} · {t.class.section}</span>
+                    <span className="block text-sm font-medium">{t.class.name} · {t.class.section}</span>
                     <span className="block text-xs text-muted-foreground">{t.subject.code} {t.subject.name}</span>
                   </span>
                   <span className={done(t) ? "text-xs font-medium text-primary" : "text-xs text-muted-foreground"}>{done(t) ? "Done" : "Take"}</span>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attendancePercentage, average, isDeclining, markPercentage } from "./calculations";
+import { attendancePercentage, average, gradeQuiz, isDeclining, markPercentage } from "./calculations";
 
 describe("attendancePercentage", () => {
   it("returns null with no sessions", () => {
@@ -34,5 +34,13 @@ describe("average / isDeclining", () => {
     expect(isDeclining([80, 70, 60, 50], 3)).toBe(true);
     expect(isDeclining([80, 70, 75, 50], 3)).toBe(false);
     expect(isDeclining([70, 60], 3)).toBe(false);
+  });
+});
+
+describe("gradeQuiz", () => {
+  it("counts correct answers, skipped and missing score 0", () => {
+    const qs = [{ answer: 0 }, { answer: 2 }, { answer: 1 }, { answer: 3 }];
+    expect(gradeQuiz(qs, [0, 2, -1])).toBe(2);
+    expect(gradeQuiz(qs, [0, 2, 1, 3])).toBe(4);
   });
 });

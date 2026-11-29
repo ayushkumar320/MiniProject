@@ -17,7 +17,7 @@ export default async function TeacherAnnouncements() {
   return (
     <>
       <PageHeader title="Announcements" description="Notices reach every student in the chosen class." />
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <Section title="New announcement">
           <AnnouncementForm classes={tas.map((t) => ({ value: t.id, label: `${t.class.name} ${t.class.section} · ${t.subject.code}` }))} />
         </Section>

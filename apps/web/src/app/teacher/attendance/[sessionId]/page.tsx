@@ -1,9 +1,12 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { prisma } from "@stc/db";
+import { ListChecks } from "lucide-react";
+import { Prisma, prisma } from "@stc/db";
 import { AttendanceSheet } from "@/components/teacher/attendance-sheet";
 import { PageHeader } from "@/components/shared/page-header";
 import { Section } from "@/components/shared/section";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { buttonVariants } from "@/components/ui/button";
 import { requireTeacher } from "@/lib/auth/session";
 import { fmtDateTime, fmtDay, toIsoDay } from "@/lib/format";
 
@@ -20,6 +23,10 @@ export default async function SessionPage({ params }: PageProps<"/teacher/attend
   if (!session) notFound();
   const ta = await prisma.teachingAssignment.findUnique({ where: { classId_subjectId: { classId: session.classId, subjectId: session.subjectId } } });
   if (!ta || ta.teacherId !== me.teacherId) notFound();
+  const quiz = await prisma.assessment.findFirst({
+    where: { classId: session.classId, subjectId: session.subjectId, date: session.date, type: "QUIZ", questions: { not: Prisma.DbNull } },
+    include: { _count: { select: { marks: true } } },
+  });
 
   const roster = await prisma.studentProfile.findMany({
     where: { classId: session.classId, user: { isActive: true } }, include: { user: true }, orderBy: { rollNumber: "asc" },
@@ -35,6 +42,18 @@ export default async function SessionPage({ params }: PageProps<"/teacher/attend
         back={{ href: "/teacher/attendance", label: "Attendance" }}
       />
       <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/30 bg-accent/40 p-4">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"><ListChecks className="size-5" aria-hidden="true" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">{quiz ? `Quiz: ${quiz.title}` : "Class done? Check what stuck."}</p>
+            <p className="text-sm text-muted-foreground">
+              {quiz ? `${quiz._count.marks} response${quiz._count.marks === 1 ? "" : "s"} so far · ${quiz.status === "PUBLISHED" ? "closed" : "open"}` : "Send a 2-minute multiple-choice quiz on this lecture. It's graded automatically."}
+            </p>
+          </div>
+          {quiz
+            ? <Link href={`/teacher/assessments/${quiz.id}`} className={buttonVariants({ variant: "outline" })}>View quiz</Link>
+            : <Link href={`/teacher/assessments/quiz/new?ta=${ta.id}&date=${toIsoDay(session.date)}`} className={buttonVariants()}>Create quiz</Link>}
+        </div>
         <AttendanceSheet
           teachingAssignmentId={ta.id}
           date={toIsoDay(session.date)}
