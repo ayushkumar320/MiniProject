@@ -2,7 +2,7 @@
 
 Centralized academic management and student progress monitoring for administrators, teachers and students — attendance, assessments, assignments, messaging, explainable early-warning flags and reports, in one mobile-first web app.
 
-**Stack:** Turborepo · pnpm · Next.js 16 (App Router, Server Actions) · React 19 · TypeScript · Tailwind CSS v4 · shadcn/ui (Base UI) · Recharts · React Hook Form · Zod · PostgreSQL 17 · Prisma 7 · Vitest
+**Stack:** Turborepo · pnpm · Next.js 16 (App Router, Server Actions) · WebSockets (`ws`) · React 19 · TypeScript · Tailwind CSS v4 · shadcn/ui (Base UI) · Recharts · React Hook Form · Zod · PostgreSQL 17 · Prisma 7 · Vitest
 
 ## Quick start (local demo)
 
@@ -39,13 +39,24 @@ Other teachers: `arjun.mehta@`, `sneha.kulkarni@`, `rohan.desai@`, `farah.khan@s
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Run the web app (generates the Prisma client first) |
+| `pnpm dev` | Run the web app + WebSocket server (generates the Prisma client first) |
 | `pnpm build` / `pnpm --filter @stc/web start` | Production build / serve |
 | `pnpm typecheck` · `pnpm lint` · `pnpm test` | Checks across all packages |
 | `pnpm db:up` / `db:down` | Start / stop PostgreSQL |
 | `pnpm db:migrate` | Create/apply migrations (dev) |
 | `pnpm db:seed` | Reset to demo data (refuses when `NODE_ENV=production`) |
 | `pnpm db:studio` | Prisma Studio |
+
+## Real-time updates
+
+`pnpm dev` / `pnpm start` run `apps/web/server.ts`: Next.js plus a WebSocket endpoint at `/ws`.
+
+- The socket is authenticated with the same `stc_session` cookie (cross-origin handshakes are rejected) and heartbeats every 30 s.
+- Every notification (new message, announcement, assignment, published results, assignment feedback) is pushed to the recipient's open tabs: the page re-renders in place and a toast appears.
+- Chats update live, including **Sent → Read** receipts when the other person opens the thread.
+- The browser reconnects with backoff and refreshes on reconnect so nothing is missed.
+
+The hub is in-process, so run a **single** server instance (or add Redis / Postgres `LISTEN/NOTIFY` fan-out before scaling out). Hosts that only run plain `next start` or serverless functions won't have `/ws`; the app still works, just without live push.
 
 ## Repository layout
 
@@ -67,10 +78,10 @@ docs/           PRD, architecture, ER diagram, use cases, test plan, project pla
 
 1. Provision PostgreSQL and set `DATABASE_URL`, a strong `SESSION_SECRET` (32+ chars) and `UPLOAD_DIR` (a persistent volume path).
 2. `pnpm install --frozen-lockfile && pnpm --filter @stc/db run deploy && pnpm build`
-3. `NODE_ENV=production pnpm --filter @stc/web start` behind HTTPS (session cookies are `Secure` in production).
+3. `pnpm --filter @stc/web start` (sets `NODE_ENV=production`; `PORT` defaults to 3000) behind HTTPS. Your proxy must forward WebSocket upgrades on `/ws` (nginx: `proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";`). Session cookies are `Secure` in production.
 4. Create the first institution and administrator with a one-off script or Prisma Studio (do **not** run the demo seed in production).
 
-Serverless hosts need an object-storage driver for uploads — implement the `StorageDriver` interface in `apps/web/src/lib/storage.ts`.
+Serverless hosts need a long-running server for `/ws` and an object-storage driver for uploads — implement the `StorageDriver` interface in `apps/web/src/lib/storage.ts`.
 
 ## Documentation
 

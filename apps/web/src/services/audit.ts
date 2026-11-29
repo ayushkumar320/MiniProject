@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma, type Prisma } from "@stc/db";
+import { publish } from "@/lib/realtime";
 
 export function audit(
   actorId: string,
@@ -13,9 +14,10 @@ export function audit(
   return tx.auditLog.create({ data: { actorId, action, entity, entityId, before, after } });
 }
 
-export function notify(userIds: string[], title: string, body: string, link?: string) {
-  if (userIds.length === 0) return Promise.resolve();
-  return prisma.notification.createMany({ data: userIds.map((userId) => ({ userId, title, body, link })) });
+export async function notify(userIds: string[], title: string, body: string, link?: string) {
+  if (userIds.length === 0) return;
+  await prisma.notification.createMany({ data: userIds.map((userId) => ({ userId, title, body, link })) });
+  publish(userIds, { type: "refresh", title, body, link });
 }
 
 export async function studentUserIdsInClass(classId: string) {

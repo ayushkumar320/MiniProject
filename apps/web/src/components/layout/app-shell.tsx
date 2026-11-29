@@ -15,6 +15,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import type { Role } from "@/lib/auth/session-token";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { RealtimeListener } from "./realtime-listener";
 import { brandIcon as BrandIcon, isActive, navByRole, type NavItem } from "./nav";
 
 type Notice = { id: string; title: string; body: string; link: string | null; createdAt: string; read: boolean };
@@ -44,6 +45,7 @@ export function AppShell({
 
   return (
     <div className="flex min-h-dvh">
+      <RealtimeListener />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:p-2">
         Skip to content
       </a>
