@@ -8,6 +8,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
+import { put } from "@vercel/blob";
 import { prisma, type AssessmentType, type AttendanceStatus } from "@stc/db";
 import { evaluateProgress } from "../src/services/progress.service";
 
@@ -36,11 +37,14 @@ const at = (offsetDays: number, hour: number) => {
   return d;
 };
 
+const useBlob = !!process.env.BLOB_READ_WRITE_TOKEN;
 const uploadDir = path.resolve(process.cwd(), process.env.UPLOAD_DIR ?? "./uploads");
 
 async function storeText(name: string, content: string, uploadedById: string) {
   const storageKey = `${randomUUID()}.txt`;
-  await writeFile(path.join(uploadDir, storageKey), content);
+  // Same driver choice as src/lib/storage.ts (server-only, so not importable here).
+  if (useBlob) await put(`uploads/${storageKey}`, content, { access: "private", addRandomSuffix: false });
+  else await writeFile(path.join(uploadDir, storageKey), content);
   return prisma.storedFile.create({
     data: { storageKey, originalName: name, mimeType: "text/plain", sizeBytes: Buffer.byteLength(content), uploadedById },
   });
@@ -53,8 +57,11 @@ async function main() {
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} CASCADE`);
-  await rm(uploadDir, { recursive: true, force: true });
-  await mkdir(uploadDir, { recursive: true });
+  // ponytail: old Blob objects from previous seeds are left orphaned; clear the store by hand if it fills up.
+  if (!useBlob) {
+    await rm(uploadDir, { recursive: true, force: true });
+    await mkdir(uploadDir, { recursive: true });
+  }
 
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
 
