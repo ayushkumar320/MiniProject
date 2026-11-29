@@ -6,7 +6,8 @@ services:
     runtime: node
     plan: free
     region: singapore
-    buildCommand: npm i -g corepack@latest && corepack enable && pnpm install --frozen-lockfile && pnpm --filter @stc/db run deploy && pnpm build
+    # Advisory lock off: Neon's pooler (PgBouncer) can't hold it and migrate deploy times out (P1002).
+    buildCommand: npm i -g corepack@latest && corepack enable && pnpm install --frozen-lockfile && PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1 pnpm --filter @stc/db run deploy && pnpm build
     startCommand: pnpm --filter @stc/web start
     healthCheckPath: /login
     envVars:
