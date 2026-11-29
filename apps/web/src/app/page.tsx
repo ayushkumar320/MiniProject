@@ -40,9 +40,14 @@ export default function Home() {
             </span>
             <span>Student–Teacher Connect</span>
           </Link>
-          <Link href="/login" className={buttonVariants({ size: "lg" })}>
-            Sign in
-          </Link>
+          <div className="flex gap-2">
+            <Link href="/login" className={buttonVariants({ variant: "ghost", size: "lg" })}>
+              Sign in
+            </Link>
+            <Link href="/signup" className={buttonVariants({ size: "lg" })}>
+              Sign up
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -60,8 +65,11 @@ export default function Home() {
             registers and more time with the students who need them.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/login" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-base")}>
-              Sign in to your dashboard
+            <Link href="/signup" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-base")}>
+              Create an account
+            </Link>
+            <Link href="/login" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5 text-base")}>
+              Sign in
             </Link>
             <a href="#modules" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5 text-base")}>
               See what’s inside

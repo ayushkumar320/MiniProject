@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classSchema, marksSchema, studentSchema } from "./validations";
+import { classSchema, marksSchema, signupSchema, studentSchema } from "./validations";
 
 describe("validations", () => {
   it("accepts international names and normalises email", () => {
@@ -16,5 +16,11 @@ describe("validations", () => {
       marks: [{ studentId: "s", obtained: -1, isAbsent: false }],
     });
     expect(r.success).toBe(false);
+  });
+  it("sign-up allows only student or teacher roles", () => {
+    const base = { name: "Asha Rao", email: "asha@x.com", password: "secret123" };
+    expect(signupSchema.safeParse({ ...base, role: "STUDENT" }).success).toBe(true);
+    expect(signupSchema.safeParse({ ...base, role: "ADMIN" }).success).toBe(false);
+    expect(signupSchema.safeParse({ ...base, role: "TEACHER", password: "short" }).success).toBe(false);
   });
 });

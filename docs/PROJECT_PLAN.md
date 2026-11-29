@@ -5,7 +5,7 @@
 - [x] **Phase 1 — Setup**
   - [x] Turborepo + pnpm workspace (`apps/web`, `packages/db`, `packages/core`)
   - [x] Next.js 16, TypeScript, Tailwind v4, shadcn/ui (Base UI), Lucide
-  - [x] Docker Compose PostgreSQL 17
+  - [x] Neon serverless PostgreSQL
   - [x] Prisma 7 schema + initial migration (23 tables)
   - [x] `@stc/core` calculations with unit tests
   - [x] Sage design tokens, mobile-first base styles, landing page
