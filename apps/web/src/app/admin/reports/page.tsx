@@ -27,8 +27,8 @@ export default async function Reports({ searchParams }: PageProps<"/admin/report
           </a>
         }
       />
-      <nav aria-label="Report type" className="-mx-4 mb-4 overflow-x-auto px-4">
-        <ul className="flex w-max gap-1 rounded-xl bg-muted p-1">
+      <nav aria-label="Report type" className="mb-4">
+        <ul className="flex flex-wrap gap-1 rounded-xl bg-muted p-1 sm:w-max">
           {(Object.keys(reportTypes) as ReportType[]).map((t) => (
             <li key={t}>
               <Link

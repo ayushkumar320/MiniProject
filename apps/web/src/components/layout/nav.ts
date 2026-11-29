@@ -5,7 +5,8 @@ import {
 } from "lucide-react";
 import type { Role } from "@/lib/auth/session-token";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon };
+/** `short` is the label in the mobile bottom tab bar, where long words get cut off. */
+export type NavItem = { href: string; label: string; icon: LucideIcon; short?: string };
 
 // The first four entries of each list become the mobile bottom tab bar.
 export const navByRole: Record<Role, NavItem[]> = {
@@ -26,7 +27,7 @@ export const navByRole: Record<Role, NavItem[]> = {
   TEACHER: [
     { href: "/teacher", label: "Dashboard", icon: LayoutDashboard },
     { href: "/teacher/attendance", label: "Attendance", icon: CalendarCheck },
-    { href: "/teacher/assessments", label: "Assessments", icon: BookOpenCheck },
+    { href: "/teacher/assessments", label: "Assessments", icon: BookOpenCheck, short: "Marks" },
     { href: "/teacher/messages", label: "Messages", icon: MessagesSquare },
     { href: "/teacher/classes", label: "My Classes", icon: School },
     { href: "/teacher/assignments", label: "Assignments", icon: ClipboardList },
@@ -36,10 +37,10 @@ export const navByRole: Record<Role, NavItem[]> = {
   ],
   STUDENT: [
     { href: "/student", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/student/attendance", label: "Attendance", icon: CalendarCheck },
-    { href: "/student/assignments", label: "Assignments", icon: ClipboardList },
-    { href: "/student/results", label: "Results", icon: BookOpen },
+    { href: "/student/assignments", label: "Assignments", icon: ClipboardList, short: "Tasks" },
     { href: "/student/quizzes", label: "Quizzes", icon: ListChecks },
+    { href: "/student/results", label: "Results", icon: BookOpen },
+    { href: "/student/attendance", label: "Attendance", icon: CalendarCheck },
     { href: "/student/announcements", label: "Announcements", icon: Megaphone },
     { href: "/student/messages", label: "Messages", icon: MessagesSquare },
     { href: "/student/progress", label: "My Progress", icon: HeartHandshake },

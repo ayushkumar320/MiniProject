@@ -38,7 +38,7 @@ export default function Home() {
             <span className="grid size-8 place-items-center rounded-xl bg-primary text-primary-foreground">
               <BellRing className="size-4" aria-hidden="true" />
             </span>
-            <span>Student–Teacher Connect</span>
+            <span className="sm:hidden">STConnect</span><span className="hidden sm:inline">Student–Teacher Connect</span>
           </Link>
           <div className="flex gap-2">
             <Link href="/login" className={buttonVariants({ variant: "ghost", size: "lg" })}>
