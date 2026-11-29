@@ -9,7 +9,7 @@ export function audit(
   entityId: string,
   before?: Prisma.InputJsonValue,
   after?: Prisma.InputJsonValue,
-  tx: Prisma.TransactionClient = prisma,
+  tx: Pick<typeof prisma, "auditLog"> = prisma,
 ) {
   return tx.auditLog.create({ data: { actorId, action, entity, entityId, before, after } });
 }
