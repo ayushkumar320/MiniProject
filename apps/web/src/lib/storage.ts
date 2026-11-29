@@ -4,6 +4,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { get, put } from "@vercel/blob";
 import { prisma } from "@stc/db";
 import { UserError } from "@/lib/action";
 
@@ -35,7 +36,18 @@ const localDriver: StorageDriver = {
   },
   get: (key) => readFile(path.join(root, path.basename(key))),
 };
-const driver = localDriver;
+// Vercel Blob (private store) for hosts without a persistent disk, e.g. Render's free tier.
+const blobDriver: StorageDriver = {
+  async put(key, bytes) {
+    await put(`uploads/${key}`, bytes, { access: "private", addRandomSuffix: false });
+  },
+  async get(key) {
+    const res = await get(`uploads/${path.basename(key)}`, { access: "private", useCache: false });
+    if (!res || res.statusCode !== 200) throw new Error("Stored file not found");
+    return Buffer.from(await new Response(res.stream).arrayBuffer());
+  },
+};
+const driver = process.env.BLOB_READ_WRITE_TOKEN ? blobDriver : localDriver;
 
 /** Validate and store an uploaded file; returns the StoredFile row. */
 export async function storeUpload(file: File, uploadedById: string) {
