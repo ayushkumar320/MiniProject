@@ -75,39 +75,92 @@ Lecture material:
 ${material}
 """`;
 
-async function gemini(text: string): Promise<string> {
-  const model = env("GEMINI_MODEL") ?? "gemini-2.5-flash";
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY")! },
-    body: JSON.stringify({ contents: [{ parts: [{ text }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.4 } }),
-    signal: AbortSignal.timeout(60_000),
+/** Worth retrying on another model: name rejected (retired/unknown), quota used up, or model overloaded (5xx). A bad key is not. */
+class TryNextModel extends ProviderError {}
+
+async function post(provider: string, url: string, headers: Record<string, string>, body: unknown) {
+  const r = await fetch(url, {
+    method: "POST", headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(45_000), // per model; a slow one falls through to the next
   });
-  if (!r.ok) {
-    const body = await r.text();
-    console.error(`Gemini ${r.status}: ${body.slice(0, 500)}`);
-    throw new ProviderError(reason("Gemini", r.status, body));
-  }
-  const j = await r.json();
-  return j.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
+  if (r.ok) return r.json();
+  const text = await r.text();
+  console.error(`${provider} ${r.status}: ${text.slice(0, 500)}`);
+  const missing = r.status === 404 || /model.*(not found|does not exist|decommissioned|not supported)/i.test(text);
+  const msg = reason(provider, missing ? 404 : r.status, text);
+  throw new (missing || r.status === 429 || r.status >= 500 ? TryNextModel : ProviderError)(msg);
 }
 
-async function groq(text: string): Promise<string> {
-  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${env("GROQ_API_KEY")}` },
-    body: JSON.stringify({
-      model: env("GROQ_MODEL") ?? "llama-3.3-70b-versatile",
-      messages: [{ role: "user", content: text }], response_format: { type: "json_object" }, temperature: 0.4,
-    }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!r.ok) {
-    const body = await r.text();
-    console.error(`Groq ${r.status}: ${body.slice(0, 500)}`);
-    throw new ProviderError(reason("Groq", r.status, body));
+/**
+ * Try the configured model, then the built-in default, then the best model the provider lists for this key.
+ * Model names get retired over time; this keeps quiz generation working without a redeploy.
+ */
+async function withModels(
+  provider: string, configured: string | undefined, defaults: string[],
+  discover: () => Promise<string[]>, call: (model: string) => Promise<string>,
+) {
+  const tried: string[] = [];
+  let last = "";
+  const attempt = async (model: string | undefined): Promise<string | null> => {
+    if (!model || tried.includes(model) || tried.length >= 6) return null;
+    tried.push(model);
+    try {
+      return await call(model);
+    } catch (e) {
+      const slow = e instanceof Error && e.name === "TimeoutError";
+      if (!(e instanceof TryNextModel) && !slow) throw e;
+      last = slow ? `${provider}: took too long to respond` : (e as Error).message;
+      return null;
+    }
+  };
+  for (const m of [configured, ...defaults]) {
+    const out = await attempt(m);
+    if (out !== null) return out;
   }
-  return (await r.json()).choices?.[0]?.message?.content ?? "";
+  for (const m of await discover().catch(() => [])) {
+    const out = await attempt(m);
+    if (out !== null) return out;
+  }
+  throw new ProviderError(`${last || `${provider}: no model worked`} (tried ${tried.join(", ")})`);
+}
+
+const geminiKey = () => ({ "x-goog-api-key": env("GEMINI_API_KEY")! });
+
+async function gemini(text: string): Promise<string> {
+  return withModels("Gemini", env("GEMINI_MODEL"), ["gemini-3.5-flash", "gemini-flash-latest", "gemini-2.5-flash"],
+    async () => {
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: geminiKey(), signal: AbortSignal.timeout(15_000) });
+      const { models = [] } = (await r.json()) as { models?: { name: string; supportedGenerationMethods?: string[] }[] };
+      // Newest general-purpose "flash" text model the key can call.
+      return models
+        .filter((m) => m.supportedGenerationMethods?.includes("generateContent") && /flash/.test(m.name) && !/(image|tts|audio|live|embed|vision|lite|preview|exp)/.test(m.name))
+        .map((m) => m.name.replace(/^models\//, ""))
+        .sort().reverse().slice(0, 3);
+    },
+    async (model) => {
+      const j = await post("Gemini", `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, geminiKey(),
+        { contents: [{ parts: [{ text }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.4 } });
+      return j.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
+    });
+}
+
+const groqKey = () => ({ authorization: `Bearer ${env("GROQ_API_KEY")}` });
+
+async function groq(text: string): Promise<string> {
+  return withModels("Groq", env("GROQ_MODEL"), ["llama-3.3-70b-versatile"],
+    async () => {
+      const r = await fetch("https://api.groq.com/openai/v1/models", { headers: groqKey(), signal: AbortSignal.timeout(15_000) });
+      const ids = ((await r.json()) as { data?: { id: string; active?: boolean }[] }).data
+        ?.filter((m) => m.active !== false && !/(whisper|guard|tts|vision|prompt|embed)/i.test(m.id)).map((m) => m.id) ?? [];
+      // Prefer the larger general chat models.
+      const ranked = [/gpt-oss-120b/, /llama.*70b/, /gpt-oss/, /llama/].map((re) => ids.find((id) => re.test(id)));
+      return [...new Set([...ranked, ...ids].filter((id): id is string => !!id))].slice(0, 3);
+    },
+    async (model) => {
+      const j = await post("Groq", "https://api.groq.com/openai/v1/chat/completions", groqKey(),
+        { model, messages: [{ role: "user", content: text }], response_format: { type: "json_object" }, temperature: 0.4 });
+      return j.choices?.[0]?.message?.content ?? "";
+    });
 }
 
 export const aiConfigured = () => !!(env("GEMINI_API_KEY") || env("GROQ_API_KEY"));
