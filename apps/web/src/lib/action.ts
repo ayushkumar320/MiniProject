@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { Prisma } from "@stc/db";
+import { Prisma, clearQueryCache } from "@stc/db";
 import { AuthError } from "@/lib/auth/session";
 
 export type ActionResult<T = void> =
@@ -28,6 +28,8 @@ export async function runAction<S extends z.ZodType, T>(
     return { ok: true, data: await fn(parsed.data) };
   } catch (e) {
     return toActionError(e);
+  } finally {
+    clearQueryCache(); // also covers transactions committing after a concurrent read
   }
 }
 
