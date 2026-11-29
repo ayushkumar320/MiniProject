@@ -5,6 +5,7 @@ import { formatDistanceToNow } from "date-fns";
 import { EmptyState } from "@/components/shared/empty-state";
 import { fmtDateTime, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { publish } from "@/lib/realtime";
 import { ReplyForm } from "./forms";
 
 export async function ConversationList({ userId, basePath }: { userId: string; basePath: string }) {
@@ -54,14 +55,17 @@ export async function Thread({ userId, conversationId }: { userId: string; conve
     include: { teacher: { select: { id: true, name: true } }, student: { select: { id: true, name: true } }, messages: { orderBy: { createdAt: "asc" } } },
   });
   if (!c || (c.teacherId !== userId && c.studentId !== userId)) return null;
-  await prisma.message.updateMany({ where: { conversationId, senderId: { not: userId }, readAt: null }, data: { readAt: new Date() } });
   const other = c.teacherId === userId ? c.student : c.teacher;
+  const { count } = await prisma.message.updateMany({ where: { conversationId, senderId: { not: userId }, readAt: null }, data: { readAt: new Date() } });
+  if (count > 0) publish([other.id], { type: "refresh" }); // live "Read" receipt for the sender
   return (
     <div className="flex flex-col rounded-2xl border bg-card">
       <div className="border-b px-4 py-3">
         <p className="font-semibold">{other.name}</p>
       </div>
-      <ol className="flex max-h-[60dvh] flex-col gap-3 overflow-y-auto p-4" aria-label="Messages">
+      {/* column-reverse keeps the scroll pinned to the newest message as live updates arrive */}
+      <div className="flex max-h-[60dvh] flex-col-reverse overflow-y-auto">
+      <ol className="flex flex-col gap-3 p-4" aria-label="Messages">
         {c.messages.map((m) => {
           const mine = m.senderId === userId;
           return (
@@ -76,6 +80,7 @@ export async function Thread({ userId, conversationId }: { userId: string; conve
           );
         })}
       </ol>
+      </div>
       <div className="border-t p-3"><ReplyForm conversationId={c.id} /></div>
     </div>
   );
