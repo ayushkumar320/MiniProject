@@ -15,8 +15,7 @@ cp .env.example .env
 
 In `.env` set:
 
-- `DATABASE_URL` — Neon **pooled** connection string (Neon console → Connect, host contains `-pooler`, keep `?sslmode=require`)
-- `DIRECT_URL` — Neon **direct** connection string (same, with connection pooling turned off), used by migrations
+- `DATABASE_URL` — your Neon connection string (Neon console → Connect; keep `?sslmode=require`)
 - `SESSION_SECRET` — run `openssl rand -base64 32`
 
 Then:
@@ -84,7 +83,7 @@ docs/           PRD, architecture, ER diagram, use cases, test plan, project pla
 
 ## Deployment
 
-1. Create a Neon database and set `DATABASE_URL` (pooled), `DIRECT_URL` (direct), a strong `SESSION_SECRET` (32+ chars) and `UPLOAD_DIR` (a persistent volume path).
+1. Create a Neon database and set `DATABASE_URL`, a strong `SESSION_SECRET` (32+ chars) and `UPLOAD_DIR` (a persistent volume path).
 2. `pnpm install --frozen-lockfile && pnpm --filter @stc/db run deploy && pnpm build`
 3. `pnpm --filter @stc/web start` (sets `NODE_ENV=production`; `PORT` defaults to 3000) behind HTTPS. Your proxy must forward WebSocket upgrades on `/ws` (nginx: `proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";`). Session cookies are `Secure` in production.
 4. Create the first institution and administrator with a one-off script or Prisma Studio (do **not** run the demo seed in production).
