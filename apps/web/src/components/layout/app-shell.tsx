@@ -142,7 +142,7 @@ export function AppShell({
                   <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors", active && "bg-accent")}>
                     <item.icon className="size-5" aria-hidden="true" />
                   </span>
-                  <span className="max-w-full truncate px-0.5">{item.label}</span>
+                  <span className="max-w-full truncate px-0.5">{item.short ?? item.label}</span>
                 </Link>
               </li>
             );

@@ -27,7 +27,7 @@ export function QuizBuilder({ classes, defaultTa, defaultTitle, date, aiEnabled 
   const generate = (form: HTMLFormElement) =>
     startGen(async () => {
       const r = await generateQuizFromSlides(new FormData(form));
-      if (!r.ok) return void toast.error(r.error);
+      if (!r.ok) return void toast.error(r.error, { duration: 12_000 });
       // Pad to 4 option inputs so the teacher can still add a distractor while reviewing.
       const fresh = r.data!.questions.map((q) => ({ ...q, options: [...q.options, "", "", "", ""].slice(0, Math.max(4, q.options.length)) }));
       setQs((all) => [...all.filter((q) => q.prompt.trim()), ...fresh]);
@@ -185,11 +185,11 @@ export function QuizTaker({ assessmentId, questions, review }: {
         ))}
       </ol>
       {!done && (
-        <div className="sticky bottom-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card/95 p-3 shadow-sm backdrop-blur md:bottom-4">
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {unanswered ? `${unanswered} unanswered` : "All questions answered"} · one attempt only
+        <div className="sticky bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+0.5rem)] flex items-center justify-between gap-3 rounded-2xl border bg-card/95 p-2.5 pl-4 shadow-sm backdrop-blur md:bottom-4">
+          <p className="min-w-0 text-xs text-muted-foreground sm:text-sm" aria-live="polite">
+            {unanswered ? `${picked.length - unanswered}/${picked.length} answered` : "All answered"}<span className="hidden sm:inline"> · one attempt only</span>
           </p>
-          <Button className="h-10" onClick={submit} disabled={pending}>{pending ? "Submitting…" : "Submit answers"}</Button>
+          <Button className="h-10 shrink-0" onClick={submit} disabled={pending}>{pending ? "Submitting…" : "Submit"}</Button>
         </div>
       )}
     </div>

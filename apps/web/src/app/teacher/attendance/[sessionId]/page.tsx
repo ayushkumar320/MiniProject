@@ -42,17 +42,17 @@ export default async function SessionPage({ params }: PageProps<"/teacher/attend
         back={{ href: "/teacher/attendance", label: "Attendance" }}
       />
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/30 bg-accent/40 p-4">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-primary/30 bg-accent/40 p-4 sm:flex">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"><ListChecks className="size-5" aria-hidden="true" /></span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 sm:flex-1">
             <p className="text-sm font-medium">{quiz ? `Quiz: ${quiz.title}` : "Class done? Check what stuck."}</p>
             <p className="text-sm text-muted-foreground">
               {quiz ? `${quiz._count.marks} response${quiz._count.marks === 1 ? "" : "s"} so far · ${quiz.status === "PUBLISHED" ? "closed" : "open"}` : "Send a 2-minute multiple-choice quiz on this lecture. It's graded automatically."}
             </p>
           </div>
           {quiz
-            ? <Link href={`/teacher/assessments/${quiz.id}`} className={buttonVariants({ variant: "outline" })}>View quiz</Link>
-            : <Link href={`/teacher/assessments/quiz/new?ta=${ta.id}&date=${toIsoDay(session.date)}`} className={buttonVariants()}>Create quiz</Link>}
+            ? <Link href={`/teacher/assessments/${quiz.id}`} className={buttonVariants({ variant: "outline", className: "col-span-2 h-10 sm:col-auto" })}>View quiz</Link>
+            : <Link href={`/teacher/assessments/quiz/new?ta=${ta.id}&date=${toIsoDay(session.date)}`} className={buttonVariants({ className: "col-span-2 h-10 sm:col-auto" })}>Create quiz</Link>}
         </div>
         <AttendanceSheet
           teachingAssignmentId={ta.id}

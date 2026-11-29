@@ -60,21 +60,22 @@ export function MarksSheet({ assessmentId, maxMarks, published, initial }: { ass
               <span className="text-sm font-medium" id={`m-${r.studentId}`}>
                 <span className="text-muted-foreground sm:hidden">{r.roll} · </span>{r.name}
               </span>
-              <div className="flex items-center gap-2">
-                <Input
-                  type="number" inputMode="decimal" step="0.5" min={0} max={maxMarks}
-                  aria-labelledby={`m-${r.studentId}`} aria-invalid={!!err} aria-describedby={err ? `e-${r.studentId}` : undefined}
-                  className="h-10 w-24 tabular-nums" value={r.obtained} disabled={r.isAbsent}
-                  onChange={(e) => update(i, { obtained: e.target.value })}
-                />
-                <span className="text-xs text-muted-foreground">/ {maxMarks}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2 sm:block">
-                <label className="flex items-center gap-2 text-xs">
+              {/* Mobile: marks, absent and % share one line; from sm they become grid columns. */}
+              <div className="flex items-center gap-3 sm:contents">
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="number" inputMode="decimal" step="0.5" min={0} max={maxMarks}
+                    aria-labelledby={`m-${r.studentId}`} aria-invalid={!!err} aria-describedby={err ? `e-${r.studentId}` : undefined}
+                    className="h-10 w-20 tabular-nums sm:w-24" value={r.obtained} disabled={r.isAbsent}
+                    onChange={(e) => update(i, { obtained: e.target.value })}
+                  />
+                  <span className="text-xs text-muted-foreground">/ {maxMarks}</span>
+                </div>
+                <label className="flex min-h-10 items-center gap-2 text-sm sm:text-xs">
                   <input type="checkbox" className="size-4" checked={r.isAbsent} onChange={(e) => update(i, { isAbsent: e.target.checked, obtained: "" })} />
                   Absent
                 </label>
-                <span className="text-xs tabular-nums text-muted-foreground sm:hidden">{p !== null ? `${p}%` : ""}</span>
+                <span className="ml-auto text-xs tabular-nums text-muted-foreground sm:hidden">{p !== null ? `${p}%` : ""}</span>
               </div>
               <div>
                 <Input aria-label={`Feedback for ${r.name}`} placeholder="Feedback (optional)" className="h-10" value={r.feedback}
