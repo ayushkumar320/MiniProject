@@ -1,11 +1,13 @@
 import { CalendarCheck, ClipboardList, BookOpenCheck, Sprout } from "lucide-react";
 import { prisma } from "@stc/db";
+import { AiSummaryCard } from "@/components/ai";
 import { LineChartView } from "@/components/charts/charts";
 import { PageHeader } from "@/components/shared/page-header";
 import { Section } from "@/components/shared/section";
 import { StatCard, StatGrid } from "@/components/shared/stat-card";
 import { requireStudent } from "@/lib/auth/session";
 import { pct } from "@/lib/format";
+import { aiConfigured } from "@/lib/quiz-ai";
 import { computeIndicators } from "@/services/progress.service";
 
 export default async function MyProgress() {
@@ -33,6 +35,7 @@ export default async function MyProgress() {
           <StatCard label="Assignment completion" value={pct(ind.completionPct)} icon={ClipboardList} />
           <StatCard label="Missing work" value={ind.missingAssignments} icon={ClipboardList} tone={ind.missingAssignments ? "warning" : "default"} />
         </StatGrid>
+        {aiConfigured() && <AiSummaryCard studentId={me.studentId} audience="student" />}
         <Section title="Performance trend" description="Each published assessment, oldest to newest">
           <LineChartView data={ind.trend.map((t) => ({ label: `${t.subject} ${t.label}`, value: t.pct }))} title="Your assessment scores" suffix="%" max={100} />
         </Section>

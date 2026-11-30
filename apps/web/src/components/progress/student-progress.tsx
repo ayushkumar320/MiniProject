@@ -1,11 +1,13 @@
 import { CalendarCheck, ClipboardList, BookOpenCheck, TriangleAlert } from "lucide-react";
 import { prisma } from "@stc/db";
 import { attendancePercentage, ruleLabels } from "@stc/core";
+import { AiSummaryCard } from "@/components/ai";
 import { LineChartView, BarChartView } from "@/components/charts/charts";
 import { Section } from "@/components/shared/section";
 import { StatCard, StatGrid } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { fmtDateTime, fmtDay, pct, titleCase } from "@/lib/format";
+import { aiConfigured } from "@/lib/quiz-ai";
 import { computeIndicators } from "@/services/progress.service";
 import { CompleteInterventionButton, FlagReviewForm, InterventionForm } from "./progress-forms";
 
@@ -49,6 +51,8 @@ export async function StudentProgress({ studentId }: { studentId: string }) {
         <StatCard label="Assignment completion" value={pct(ind.completionPct)} icon={ClipboardList} hint={`${ind.submitted} of ${ind.assignmentsDue} past-due submitted`} />
         <StatCard label="Active warnings" value={open.length} icon={TriangleAlert} tone={open.length ? "warning" : "default"} />
       </StatGrid>
+
+      {aiConfigured() && <AiSummaryCard studentId={studentId} audience="staff" />}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="Performance trend" description="Each published assessment, oldest to newest">

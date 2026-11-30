@@ -10,9 +10,9 @@ const base = process.argv[2] ?? "http://localhost:3000";
 
 (async () => {
   const user = (email: string) => prisma.user.findUniqueOrThrow({ where: { email }, include: { studentProfile: true, teacherProfile: true } });
-  const admin = await user("admin@stconnect.test");
-  const teacher = await user("priya.nair@stconnect.test");
-  const student = await user("rahul.sharma@student.stconnect.test");
+  const admin = await user("admin@admin.com");
+  const teacher = await user("priya@teacher.com");
+  const student = await user("rahul@student.com");
   const tid = teacher.teacherProfile!.id;
   const mine = { class: { teachingAssignments: { some: { teacherId: tid } } } };
   const [cls, stu, tch, assess, assign, sess, tConvo, sConvo, sAssign, quiz] = await Promise.all([

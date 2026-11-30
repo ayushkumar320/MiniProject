@@ -37,9 +37,9 @@ Every seeded account uses the password in `SEED_PASSWORD` (default `Demo@12345`)
 
 | Role | Email | What to look at |
 |---|---|---|
-| Administrator | `admin@stconnect.test` | Overview, Reports, Settings, Progress |
-| Teacher | `priya.nair@stconnect.test` | Take attendance → **Create quiz** on that class, live quiz “SDLC & estimation” (per-question % correct, Close & publish), Mid-Semester draft, messages with students |
-| Student | `rahul.sharma@student.stconnect.test` | “Quiz open” banner → take the quiz (auto-graded), low-attendance banner, unread messages from teachers, results |
+| Administrator | `admin@admin.com` | Overview, Reports, Settings, Progress |
+| Teacher | `priya@teacher.com` | Take attendance → **Create quiz** on that class, live quiz “SDLC & estimation” (per-question % correct, Close & publish), Mid-Semester draft, messages with students |
+| Student | `rahul@student.com` | “Quiz open” banner → take the quiz (auto-graded), low-attendance banner, unread messages from teachers, results |
 
 Other teachers: `arjun.mehta@`, `sneha.kulkarni@`, `rohan.desai@`, `farah.khan@stconnect.test`. Students follow `first.last@student.stconnect.test` (e.g. `kunal.verma@…` shows declining performance, `sana.qureshi@…` low marks).
 

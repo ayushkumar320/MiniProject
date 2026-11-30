@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { ListChecks } from "lucide-react";
 import { Prisma, prisma } from "@stc/db";
+import { PracticeQuiz } from "@/components/ai";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { requireStudent } from "@/lib/auth/session";
 import { fmtDay } from "@/lib/format";
+import { aiConfigured } from "@/lib/quiz-ai";
 
 export default async function MyQuizzes() {
   const me = await requireStudent();
@@ -19,6 +21,7 @@ export default async function MyQuizzes() {
   return (
     <>
       <PageHeader title="Quizzes" description="Quick quizzes your teachers set after class. One attempt each." />
+      {aiConfigured() && quizzes.length > 0 && <div className="mb-4"><PracticeQuiz /></div>}
       {quizzes.length === 0 ? <EmptyState icon={ListChecks} title="No quizzes yet" description="When a teacher sets a quiz on a class, it shows up here." /> : (
         <ul className="grid gap-3 md:grid-cols-2">
           {quizzes.map((q) => {

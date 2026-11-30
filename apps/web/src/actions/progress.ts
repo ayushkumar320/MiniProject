@@ -6,20 +6,9 @@ import { flagReviewSchema, interventionSchema } from "@stc/core";
 import { runAction, UserError, type ActionResult } from "@/lib/action";
 import { assertRole } from "@/lib/auth/session";
 import { parseIsoDay } from "@/lib/format";
-import { assertTeacherCanSeeStudent, teacherStudentIds } from "@/services/access";
+import { staffForStudent, teacherStudentIds } from "@/services/access";
 import { audit } from "@/services/audit";
 import { evaluateProgress } from "@/services/progress.service";
-
-/** Teachers act on students in their classes; admins on any student in their institution. */
-async function staffForStudent(studentId: string) {
-  const me = await assertRole("TEACHER", "ADMIN");
-  if (me.role === "TEACHER") await assertTeacherCanSeeStudent(me.teacherProfile!.id, studentId);
-  else {
-    const ok = await prisma.studentProfile.count({ where: { id: studentId, user: { institutionId: me.institutionId } } });
-    if (!ok) throw new UserError("Student not found.");
-  }
-  return me;
-}
 
 export async function reviewFlag(input: unknown): Promise<ActionResult> {
   return runAction(flagReviewSchema, input, async (v) => {
