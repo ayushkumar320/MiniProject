@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@stc/db";
 import { average } from "@stc/core";
+import { ClassInsightsCard } from "@/components/ai";
 import { BarChartView, LineChartView } from "@/components/charts/charts";
 import { DataTable } from "@/components/shared/data-table";
 import { PageHeader } from "@/components/shared/page-header";
@@ -11,6 +12,7 @@ import { PctValue } from "@/components/shared/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { requireTeacher } from "@/lib/auth/session";
 import { pct } from "@/lib/format";
+import { aiConfigured } from "@/lib/quiz-ai";
 import { computeIndicators } from "@/services/progress.service";
 import { assessmentStats, attendanceTrend } from "@/services/stats.service";
 
@@ -54,6 +56,7 @@ export default async function ClassView({ params }: PageProps<"/teacher/classes/
           <StatCard label="Assignment completion" value={pct(average(all.map((i) => i.completionPct).filter((v): v is number => v !== null)))} />
           <StatCard label="Students with warnings" value={new Set(openFlags.map((f) => f.studentId)).size} tone={openFlags.length ? "warning" : "default"} />
         </StatGrid>
+        {aiConfigured() && <ClassInsightsCard teachingAssignmentId={ta.id} />}
         <div className="grid gap-4 lg:grid-cols-2">
           <Section title="Weekly attendance"><LineChartView data={trend} title="Weekly attendance" suffix="%" max={100} /></Section>
           <Section title="Average by assessment">

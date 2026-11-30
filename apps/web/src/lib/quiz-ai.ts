@@ -165,25 +165,23 @@ async function groq(text: string): Promise<string> {
 
 export const aiConfigured = () => !!(env("GEMINI_API_KEY") || env("GROQ_API_KEY"));
 
-export async function generateQuestions(material: string, count: number): Promise<QuizQuestion[]> {
+/**
+ * Send one prompt to each configured provider in turn (Gemini, then Groq) and return the first answer
+ * that `pick` accepts. Model output is untrusted: `pick` validates the parsed JSON and returns null to reject it.
+ */
+export async function askAI<T>(text: string, pick: (json: unknown) => T | null, failMsg: string): Promise<T> {
   const providers: [string, (t: string) => Promise<string>][] = [];
   if (env("GEMINI_API_KEY")) providers.push(["Gemini", gemini]);
   if (env("GROQ_API_KEY")) providers.push(["Groq", groq]);
   if (!providers.length) throw new UserError("AI isn't set up: add GEMINI_API_KEY or GROQ_API_KEY to the server environment.");
-  const text = prompt(material.slice(0, MAX_CHARS), count);
   const failures: string[] = [];
   for (const [name, call] of providers) {
     try {
-      // Model output is untrusted: validate every question, keep the valid ones.
-      const parsed = z.object({ questions: z.array(z.unknown()) }).parse(JSON.parse(await call(text)));
-      const qs = parsed.questions.flatMap((q) => {
-        const r = quizQuestionSchema.safeParse(q);
-        return r.success ? [r.data] : [];
-      });
-      if (qs.length) return qs.slice(0, count);
-      failures.push(`${name}: returned no usable questions`);
+      const out = pick(JSON.parse(await call(text)));
+      if (out !== null) return out;
+      failures.push(`${name}: returned an unusable answer`);
     } catch (e) {
-      console.error(`quiz generation via ${name} failed, trying next provider:`, e);
+      console.error(`AI request via ${name} failed, trying next provider:`, e);
       failures.push(
         e instanceof ProviderError ? e.message
           : e instanceof Error && e.name === "TimeoutError" ? `${name}: took too long to respond`
@@ -191,5 +189,21 @@ export async function generateQuestions(material: string, count: number): Promis
       );
     }
   }
-  throw new UserError(`Couldn't generate questions. ${failures.join("; ")}. You can still write them by hand.`);
+  throw new UserError(`${failMsg} ${failures.join("; ")}.`);
+}
+
+/** Valid MCQs from a model reply shaped {"questions":[...]}; null when none survive validation. */
+export function pickQuestions(json: unknown, count: number): QuizQuestion[] | null {
+  const parsed = z.object({ questions: z.array(z.unknown()) }).safeParse(json);
+  if (!parsed.success) return null;
+  const qs = parsed.data.questions.flatMap((q) => {
+    const r = quizQuestionSchema.safeParse(q);
+    return r.success ? [r.data] : [];
+  });
+  return qs.length ? qs.slice(0, count) : null;
+}
+
+export async function generateQuestions(material: string, count: number): Promise<QuizQuestion[]> {
+  return askAI(prompt(material.slice(0, MAX_CHARS), count), (j) => pickQuestions(j, count),
+    "Couldn't generate questions. You can still write them by hand.");
 }

@@ -5,6 +5,7 @@ import { QuizTaker } from "@/components/quiz";
 import { PageHeader } from "@/components/shared/page-header";
 import { requireStudent } from "@/lib/auth/session";
 import { fmtDay } from "@/lib/format";
+import { aiConfigured } from "@/lib/quiz-ai";
 
 export default async function TakeQuiz({ params }: PageProps<"/student/quizzes/[id]">) {
   const me = await requireStudent();
@@ -37,6 +38,7 @@ export default async function TakeQuiz({ params }: PageProps<"/student/quizzes/[
         assessmentId={a.id}
         questions={questions.map((q) => (reveal ? q : { prompt: q.prompt, options: q.options }))}
         review={reveal ? (answered ?? questions.map(() => -1)) : undefined}
+        explain={aiConfigured()}
       />
     </>
   );

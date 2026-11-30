@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Check, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { explainAnswer } from "@/actions/ai";
 import { createQuiz, generateQuizFromSlides, submitQuiz } from "@/actions/quiz";
 import { NativeSelect } from "@/components/forms/native-select";
 import { Button } from "@/components/ui/button";
@@ -129,8 +130,12 @@ export function QuizBuilder({ classes, defaultTa, defaultTitle, date, aiEnabled 
 
 // ───── Student: take a quiz / review an attempt ─────
 
-export function QuizTaker({ assessmentId, questions, review }: {
-  assessmentId: string;
+export function QuizTaker({ assessmentId, questions, review, onSubmit, explain }: {
+  /** Omit for a practice set: answers are handed to onSubmit instead of being graded on the server. */
+  assessmentId?: string;
+  onSubmit?: (answers: number[]) => void;
+  /** Offer an AI explanation on each missed question once answers are revealed. */
+  explain?: boolean;
   questions: { prompt: string; options: string[]; answer?: number }[];
   /** Present once submitted: the student's choices (answers are revealed alongside). */
   review?: number[];
@@ -143,6 +148,7 @@ export function QuizTaker({ assessmentId, questions, review }: {
 
   const submit = () =>
     start(async () => {
+      if (!assessmentId) return void onSubmit?.(picked);
       const r = await submitQuiz({ assessmentId, answers: picked });
       if (!r.ok) return void toast.error(r.error);
       toast.success(`Submitted — you scored ${r.data!.score}/${r.data!.total}`);
@@ -180,6 +186,7 @@ export function QuizTaker({ assessmentId, questions, review }: {
                   );
                 })}
               </div>
+              {explain && assessmentId && done && picked[i] !== q.answer && <Explain assessmentId={assessmentId} index={i} />}
             </fieldset>
           </li>
         ))}
@@ -193,5 +200,21 @@ export function QuizTaker({ assessmentId, questions, review }: {
         </div>
       )}
     </div>
+  );
+}
+
+function Explain({ assessmentId, index }: { assessmentId: string; index: number }) {
+  const [text, setText] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  if (text) return <p className="mt-3 rounded-xl bg-accent/50 px-3 py-2 text-sm whitespace-pre-line" aria-live="polite">{text}</p>;
+  return (
+    <Button variant="ghost" size="sm" className="mt-2" disabled={pending}
+      onClick={() => start(async () => {
+        const r = await explainAnswer(assessmentId, index);
+        if (!r.ok) return void toast.error(r.error, { duration: 12_000 });
+        setText(r.data!.explanation);
+      })}>
+      <Sparkles /> {pending ? "Explaining…" : "Explain this answer"}
+    </Button>
   );
 }

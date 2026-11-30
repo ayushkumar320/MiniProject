@@ -19,6 +19,8 @@ if (process.env.NODE_ENV === "production") {
 
 const PASSWORD = process.env.SEED_PASSWORD ?? "Demo@12345";
 const DOMAIN = "stconnect.test";
+// Short logins for the three accounts used in live demos; everyone else keeps first.last@….
+const DEMO_EMAILS: Record<string, string> = { "priya.nair": "priya@teacher.com", "rahul.sharma": "rahul@student.com" };
 
 // Deterministic RNG so every seed produces the same demo.
 let state = 20261125;
@@ -82,7 +84,7 @@ async function main() {
   });
 
   const admin = await prisma.user.create({
-    data: { institutionId: inst.id, email: `admin@${DOMAIN}`, name: "Meera Iyer", role: "ADMIN", passwordHash },
+    data: { institutionId: inst.id, email: "admin@admin.com", name: "Meera Iyer", role: "ADMIN", passwordHash },
   });
 
   const teacherDefs = [
@@ -96,7 +98,7 @@ async function main() {
     teacherDefs.map(([name, code, department, designation]) =>
       prisma.user.create({
         data: {
-          institutionId: inst.id, email: `${slug(name)}@${DOMAIN}`, name, role: "TEACHER", passwordHash,
+          institutionId: inst.id, email: DEMO_EMAILS[slug(name)] ?? `${slug(name)}@${DOMAIN}`, name, role: "TEACHER", passwordHash,
           teacherProfile: { create: { employeeCode: code, department, designation, phone: `+91 98200 ${code.slice(2)}0` } },
         },
         include: { teacherProfile: true },
@@ -164,7 +166,7 @@ async function main() {
       used.add(name);
       const u = await prisma.user.create({
         data: {
-          institutionId: inst.id, email: `${slug(name)}@student.${DOMAIN}`, name, role: "STUDENT", passwordHash,
+          institutionId: inst.id, email: DEMO_EMAILS[slug(name)] ?? `${slug(name)}@student.${DOMAIN}`, name, role: "STUDENT", passwordHash,
           studentProfile: {
             create: {
               studentCode: `S${code++}`, classId: cls.id, rollNumber: String(i).padStart(2, "0"),
@@ -413,9 +415,9 @@ async function main() {
 
   console.log(`\nSeeded ${students.length} students, ${teachers.length} teachers, ${r.created} progress flags.`);
   console.log(`Demo password for every account: ${PASSWORD}`);
-  console.log(`  Admin:   admin@${DOMAIN}`);
-  console.log(`  Teacher: priya.nair@${DOMAIN}`);
-  console.log(`  Student: rahul.sharma@student.${DOMAIN}`);
+  console.log("  Admin:   admin@admin.com");
+  console.log("  Teacher: priya@teacher.com");
+  console.log("  Student: rahul@student.com");
 }
 
 main()
